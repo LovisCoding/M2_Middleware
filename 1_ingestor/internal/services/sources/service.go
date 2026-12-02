@@ -52,3 +52,31 @@ func CreateSource(source models.Source) (*models.Source, error) {
 	}
 	return GetSourceById(source.Id)
 }
+
+func UpdateSource(id *uuid.UUID, source models.Source) (*models.Source, error) {
+	err := validateSource(source)
+	if err != nil {
+		return nil, err
+	}
+
+	source.Id = id // the id sent in the body is ignored, the one from the url wins
+	err = repository.UpdateSource(source)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, fmt.Errorf("source %s: %w", id, models.ErrNotFound)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("updating source %s: %w", id, err)
+	}
+	return GetSourceById(id)
+}
+
+func DeleteSource(id *uuid.UUID) error {
+	err := repository.DeleteSource(id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return fmt.Errorf("source %s: %w", id, models.ErrNotFound)
+	}
+	if err != nil {
+		return fmt.Errorf("deleting source %s: %w", id, err)
+	}
+	return nil
+}

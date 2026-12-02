@@ -3,7 +3,7 @@ package helpers
 import (
 	"database/sql"
 
-	_ "github.com/mattn/go-sqlite3" // SQLite driver (cgo: needs gcc to build)
+	_ "modernc.org/sqlite" // Pure-Go SQLite driver (no cgo needed)
 	"github.com/sirupsen/logrus"
 )
 
@@ -11,8 +11,8 @@ var DB *sql.DB
 
 func OpenDB(databasePath string) error {
 	var err error
-	// _busy_timeout: if another program (e.g. a SQLite GUI) holds the file, wait up to 5s instead of failing immediately.
-	DB, err = sql.Open("sqlite3", "file:"+databasePath+"?_busy_timeout=5000")
+	// _pragma=busy_timeout: if another program (e.g. a SQLite GUI) holds the file, wait up to 5s instead of failing immediately.
+	DB, err = sql.Open("sqlite", "file:"+databasePath+"?_pragma=busy_timeout(5000)")
 	if err != nil {
 		return err
 	}

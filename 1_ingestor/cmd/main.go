@@ -43,8 +43,10 @@ func startServer(port string) *http.Server {
 		r.Get("/", sources.GetSources)        // GET /sources
 		r.Post("/", sources.PostSource)       // POST /sources
 		r.Route("/{id}", func(r chi.Router) { // route /sources/{id}
-			r.Use(sources.Context)        // Use Context method to get source ID
-			r.Get("/", sources.GetSource) // GET /sources/{id}
+			r.Use(sources.Context)              // Use Context method to get source ID
+			r.Get("/", sources.GetSource)       // GET /sources/{id}
+			r.Put("/", sources.PutSource)       // PUT /sources/{id}
+			r.Delete("/", sources.DeleteSource) // DELETE /sources/{id}
 		})
 	})
 
