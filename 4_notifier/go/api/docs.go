@@ -17,7 +17,7 @@ const docTemplate = `{
     "paths": {
         "/health": {
             "get": {
-                "description": "200 when the notifier can work, 503 when one of its dependencies is unreachable.",
+                "description": "200 when the notifier can work: database reachable and connected to NATS.\nAn unknown taxonomy is not a failure: only subscriptions with filters are refused meanwhile.",
                 "produces": [
                     "application/json"
                 ],
@@ -357,9 +357,17 @@ const docTemplate = `{
         "models.Health": {
             "type": "object",
             "properties": {
+                "nats": {
+                    "type": "string",
+                    "example": "connected"
+                },
                 "status": {
                     "type": "string",
                     "example": "ok"
+                },
+                "taxonomy": {
+                    "type": "string",
+                    "example": "known"
                 }
             }
         },

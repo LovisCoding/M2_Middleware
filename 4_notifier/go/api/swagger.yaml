@@ -2,8 +2,14 @@ basePath: /
 definitions:
   models.Health:
     properties:
+      nats:
+        example: connected
+        type: string
       status:
         example: ok
+        type: string
+      taxonomy:
+        example: known
         type: string
     type: object
   models.Problem:
@@ -108,8 +114,9 @@ info:
 paths:
   /health:
     get:
-      description: 200 when the notifier can work, 503 when one of its dependencies
-        is unreachable.
+      description: |-
+        200 when the notifier can work: database reachable and connected to NATS.
+        An unknown taxonomy is not a failure: only subscriptions with filters are refused meanwhile.
       produces:
       - application/json
       responses:

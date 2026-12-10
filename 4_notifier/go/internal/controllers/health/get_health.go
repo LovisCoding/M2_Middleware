@@ -4,13 +4,15 @@ import (
 	"fmt"
 	"middleware/notifier/internal/helpers"
 	"middleware/notifier/internal/models"
+	"middleware/notifier/internal/services/taxonomy"
 	"net/http"
 )
 
 // GetHealth
 // @Tags         health
 // @Summary      Is the notifier working?
-// @Description  200 when the notifier can work, 503 when one of its dependencies is unreachable.
+// @Description  200 when the notifier can work: database reachable and connected to NATS.
+// @Description  An unknown taxonomy is not a failure: only subscriptions with filters are refused meanwhile.
 // @Produce      json
 // @Success      200  {object}  models.Health
 // @Failure      503  {object}  models.Problem  "A dependency is unreachable"
@@ -22,5 +24,14 @@ func GetHealth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	helpers.RespondJSON(w, http.StatusOK, models.Health{Status: "ok"})
+	if !helpers.IsNatsConnected() {
+		helpers.RespondError(w, fmt.Errorf("not connected to NATS: %w", models.ErrServiceUnavailable))
+		return
+	}
+
+	health := models.Health{Status: "ok", Nats: "connected", Taxonomy: "unknown"}
+	if taxonomy.IsKnown() {
+		health.Taxonomy = "known"
+	}
+	helpers.RespondJSON(w, http.StatusOK, health)
 }

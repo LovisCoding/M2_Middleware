@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"middleware/notifier/internal/models"
 	"middleware/notifier/internal/repositories/channels"
+	"middleware/notifier/internal/services/taxonomy"
 	"strings"
 )
 
@@ -33,6 +34,10 @@ func validateInput(input models.SubscriptionInput) (models.SubscriptionInput, er
 		return input, err
 	}
 	if input.Categories, err = normalizeFilter("categories", input.Categories); err != nil {
+		return input, err
+	}
+	// only the tags and categories published by the Analyzer can be asked for
+	if err = taxonomy.Validate(input.Tags, input.Categories); err != nil {
 		return input, err
 	}
 	return input, nil

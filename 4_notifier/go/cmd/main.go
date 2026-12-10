@@ -7,6 +7,7 @@ import (
 	"middleware/notifier/internal/controllers/subscriptions"
 	"middleware/notifier/internal/helpers"
 	"middleware/notifier/internal/repositories/channels"
+	"middleware/notifier/internal/services/taxonomy"
 	"net/http"
 	"os"
 	"os/signal"
@@ -28,10 +29,12 @@ func main() {
 
 	registerChannels()
 	server := startServer(port)
+	go startMessaging(ctx, helpers.GetEnv("NATS_URL", "nats://localhost:4222"))
 
 	<-ctx.Done()
-	logrus.Info("stopping : finishing the requests in progress, then closing the database")
+	logrus.Info("stopping : finishing the requests in progress, then closing NATS and the database")
 	stopServer(server)
+	helpers.CloseNats()
 	helpers.CloseDB()
 }
 
@@ -69,6 +72,19 @@ func startServer(port string) *http.Server {
 
 	logrus.Infof("Web server started. Now listening on *:%s", port)
 	return server
+}
+
+// startMessaging
+// Everything that needs NATS, in the background: the HTTP API is served even while NATS is unreachable.
+func startMessaging(ctx context.Context, natsUrl string) {
+	if err := helpers.ConnectNats(ctx, natsUrl); err != nil {
+		return // ctx cancelled: the notifier is stopping
+	}
+	if err := helpers.CreateArticlesStream(ctx); err != nil {
+		logrus.Fatalf("cannot create the stream ARTICLES : %s", err.Error())
+	}
+
+	go taxonomy.Run(ctx)
 }
 
 // registerChannels

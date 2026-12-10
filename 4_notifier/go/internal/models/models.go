@@ -8,7 +8,9 @@ import (
 
 // Health is the body of GET /health
 type Health struct {
-	Status string `json:"status" example:"ok"`
+	Status   string `json:"status" example:"ok"`
+	Nats     string `json:"nats" example:"connected"`
+	Taxonomy string `json:"taxonomy" example:"known"`
 }
 
 // Subscription
@@ -54,4 +56,12 @@ type Delivery struct {
 	SubscriptionId uuid.UUID
 	ArticleId      uuid.UUID
 	SentAt         time.Time
+}
+
+// Taxonomy
+// The only tags and categories an article can have, and so a subscription can ask for.
+// Published by the Analyzer in the NATS KV store (bucket TAXONOMY, key taxonomy).
+type Taxonomy struct {
+	Tags       []string `json:"tags"`
+	Categories []string `json:"categories"`
 }
