@@ -65,3 +65,38 @@ type Taxonomy struct {
 	Tags       []string `json:"tags"`
 	Categories []string `json:"categories"`
 }
+
+// EnrichedArticle
+// Received through NATS on ARTICLES.enriched: the article published by the Ingestor, with its analysis.
+type EnrichedArticle struct {
+	Article    Article    `json:"article"`
+	Summary    string     `json:"summary"`
+	EnrichedAt *time.Time `json:"enriched_at"`
+	Tags       []string   `json:"tags"`
+	Category   string     `json:"category"`
+	Analyzer   Analyzer   `json:"analyzer"`
+}
+
+// Article as published by the Ingestor. Nullable fields (author, dates) are pointers or may stay empty.
+type Article struct {
+	Id             uuid.UUID  `json:"id"`
+	SourceId       string     `json:"source_id"`
+	SourceName     string     `json:"source_name"`
+	Url            string     `json:"url"`
+	CanonicalUrl   string     `json:"canonical_url"`
+	Title          string     `json:"title"`
+	Author         *string    `json:"author"`
+	PublishedAt    *time.Time `json:"published_at"`
+	FetchedAt      *time.Time `json:"fetched_at"`
+	ContentExcerpt string     `json:"content_excerpt"`
+	Lang           string     `json:"lang"`
+}
+
+// Analyzer describes how the article was analyzed. Degraded: analyzed without AI (the LLM was unreachable).
+type Analyzer struct {
+	Backend       string `json:"backend"`
+	Model         string `json:"model"`
+	DurationMs    int64  `json:"duration_ms"`
+	PromptVersion string `json:"prompt_version"`
+	Degraded      bool   `json:"degraded"`
+}

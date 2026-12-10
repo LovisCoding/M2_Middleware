@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"middleware/notifier/internal/consumer"
 	"middleware/notifier/internal/controllers/health"
 	"middleware/notifier/internal/controllers/subscriptions"
 	"middleware/notifier/internal/helpers"
@@ -85,6 +86,7 @@ func startMessaging(ctx context.Context, natsUrl string) {
 	}
 
 	go taxonomy.Run(ctx)
+	go consumer.Run(ctx)
 }
 
 // registerChannels
