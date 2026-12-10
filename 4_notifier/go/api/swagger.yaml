@@ -1,0 +1,349 @@
+basePath: /
+definitions:
+  models.Health:
+    properties:
+      nats:
+        example: connected
+        type: string
+      status:
+        example: ok
+        type: string
+      taxonomy:
+        example: known
+        type: string
+    type: object
+  models.Problem:
+    properties:
+      detail:
+        description: what went wrong
+        type: string
+      status:
+        description: same number as the HTTP status code
+        type: integer
+      title:
+        description: standard phrase of the status, e.g. "Not Found"
+        type: string
+      type:
+        description: always "about:blank" in this TP
+        type: string
+    type: object
+  models.Subscription:
+    properties:
+      categories:
+        example:
+        - ""
+        items:
+          type: string
+        type: array
+      channel:
+        example: discord
+        type: string
+      created_at:
+        example: "2026-09-17T10:00:00Z"
+        format: date-time
+        type: string
+      enabled:
+        example: true
+        type: boolean
+      id:
+        example: 5c40b0b5-5dce-45cd-815f-a2d36252ec83
+        type: string
+      include_degraded:
+        example: true
+        type: boolean
+      label:
+        example: Veille IA - équipe 3
+        type: string
+      last_error:
+        example: 'discord answered 404: Unknown Webhook'
+        type: string
+      last_sent_at:
+        example: "2026-09-17T10:05:00Z"
+        format: date-time
+        type: string
+      tags:
+        example:
+        - ai
+        - security
+        items:
+          type: string
+        type: array
+      target:
+        example: https://discord.com/api/webhooks/...
+        type: string
+    type: object
+  models.SubscriptionInput:
+    properties:
+      categories:
+        example:
+        - ""
+        items:
+          type: string
+        type: array
+      channel:
+        example: discord
+        type: string
+      enabled:
+        example: true
+        type: boolean
+      include_degraded:
+        example: true
+        type: boolean
+      label:
+        example: Veille IA - équipe 3
+        type: string
+      tags:
+        example:
+        - ai
+        - security
+        items:
+          type: string
+        type: array
+      target:
+        example: https://discord.com/api/webhooks/...
+        type: string
+    type: object
+info:
+  contact: {}
+  description: |-
+    Notifier of the technology-watch pipeline: manages subscriptions and sends the
+    enriched articles (NATS subject ARTICLES.enriched) to the matching channels.
+    Errors follow RFC 9457 (application/problem+json).
+  title: middleware/notifier
+  version: 1.0.0
+paths:
+  /health:
+    get:
+      description: |-
+        200 when the notifier can work: database reachable and connected to NATS.
+        An unknown taxonomy is not a failure: only subscriptions with filters are refused meanwhile.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.Health'
+        "503":
+          description: A dependency is unreachable
+          schema:
+            $ref: '#/definitions/models.Problem'
+      summary: Is the notifier working?
+      tags:
+      - health
+  /subscriptions:
+    get:
+      description: Filters are optional and combinable.
+      parameters:
+      - description: Only this channel
+        example: discord
+        in: query
+        name: channel
+        type: string
+      - description: Only the enabled (true) or disabled (false) subscriptions
+        in: query
+        name: enabled
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/models.Subscription'
+            type: array
+        "422":
+          description: A filter is invalid
+          schema:
+            $ref: '#/definitions/models.Problem'
+        "500":
+          description: Something went wrong
+          schema:
+            $ref: '#/definitions/models.Problem'
+      summary: List the subscriptions.
+      tags:
+      - subscriptions
+    post:
+      consumes:
+      - application/json
+      description: |-
+        The id, created_at, last_sent_at and last_error are set by the server.
+        An empty tags or categories filter means "everything". enabled defaults to true.
+      parameters:
+      - description: The subscription
+        in: body
+        name: subscription
+        required: true
+        schema:
+          $ref: '#/definitions/models.SubscriptionInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          headers:
+            Location:
+              description: /subscriptions/{id}
+              type: string
+          schema:
+            $ref: '#/definitions/models.Subscription'
+        "400":
+          description: Body is not valid JSON
+          schema:
+            $ref: '#/definitions/models.Problem'
+        "422":
+          description: A field is invalid (unknown channel, target not fitting the
+            channel...)
+          schema:
+            $ref: '#/definitions/models.Problem'
+        "500":
+          description: Something went wrong
+          schema:
+            $ref: '#/definitions/models.Problem'
+      summary: Create a subscription.
+      tags:
+      - subscriptions
+  /subscriptions/{id}:
+    delete:
+      description: Its delivery history is deleted with it.
+      parameters:
+      - description: Subscription UUID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: No subscription with this id
+          schema:
+            $ref: '#/definitions/models.Problem'
+        "422":
+          description: The id is not a UUID
+          schema:
+            $ref: '#/definitions/models.Problem'
+        "500":
+          description: Something went wrong
+          schema:
+            $ref: '#/definitions/models.Problem'
+      summary: Delete a subscription.
+      tags:
+      - subscriptions
+    get:
+      parameters:
+      - description: Subscription UUID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.Subscription'
+        "404":
+          description: No subscription with this id
+          schema:
+            $ref: '#/definitions/models.Problem'
+        "422":
+          description: The id is not a UUID
+          schema:
+            $ref: '#/definitions/models.Problem'
+        "500":
+          description: Something went wrong
+          schema:
+            $ref: '#/definitions/models.Problem'
+      summary: Get a subscription.
+      tags:
+      - subscriptions
+    put:
+      consumes:
+      - application/json
+      description: Every writable field is replaced. id, created_at, last_sent_at
+        and last_error are kept.
+      parameters:
+      - description: Subscription UUID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: The subscription
+        in: body
+        name: subscription
+        required: true
+        schema:
+          $ref: '#/definitions/models.SubscriptionInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.Subscription'
+        "400":
+          description: Body is not valid JSON
+          schema:
+            $ref: '#/definitions/models.Problem'
+        "404":
+          description: No subscription with this id
+          schema:
+            $ref: '#/definitions/models.Problem'
+        "422":
+          description: The id is not a UUID, or a field is invalid
+          schema:
+            $ref: '#/definitions/models.Problem'
+        "500":
+          description: Something went wrong
+          schema:
+            $ref: '#/definitions/models.Problem'
+      summary: Replace a subscription.
+      tags:
+      - subscriptions
+  /subscriptions/{id}/test:
+    post:
+      description: |-
+        Checks the configuration of a subscription (webhook, address, chat id) without waiting for a real article.
+        Nothing is recorded: last_sent_at and last_error are not changed.
+      parameters:
+      - description: Subscription UUID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: Sent
+        "404":
+          description: No subscription with this id
+          schema:
+            $ref: '#/definitions/models.Problem'
+        "422":
+          description: The id is not a UUID
+          schema:
+            $ref: '#/definitions/models.Problem'
+        "500":
+          description: Something went wrong
+          schema:
+            $ref: '#/definitions/models.Problem'
+        "502":
+          description: The channel refused the message (e.g. deleted webhook)
+          schema:
+            $ref: '#/definitions/models.Problem'
+        "503":
+          description: The channel is unavailable or overloaded, or not configured
+          schema:
+            $ref: '#/definitions/models.Problem'
+      summary: Send a fake article to a subscription, now.
+      tags:
+      - subscriptions
+schemes:
+- http
+swagger: "2.0"

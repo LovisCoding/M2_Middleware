@@ -1,0 +1,16 @@
+meta {
+  name: DELETE subscriptions id
+  type: http
+  seq: 8
+}
+
+delete {
+  url: {{notifier_go}}/subscriptions/{{notifier_subscription_id}}
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

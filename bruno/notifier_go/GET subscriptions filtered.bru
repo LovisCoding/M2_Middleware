@@ -1,0 +1,21 @@
+meta {
+  name: GET subscriptions filtered
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{notifier_go}}/subscriptions?channel=mail&enabled=true
+  body: none
+  auth: inherit
+}
+
+params:query {
+  channel: mail
+  enabled: true
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

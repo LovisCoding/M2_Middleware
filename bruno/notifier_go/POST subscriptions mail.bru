@@ -20,6 +20,13 @@ body:json {
   }
 }
 
+script:post-response {
+  // keeps the id of the created subscription for the GET / PUT / DELETE requests
+  if (res.status === 201) {
+    bru.setVar("notifier_subscription_id", res.body.id);
+  }
+}
+
 settings {
   encodeUrl: true
   timeout: 0

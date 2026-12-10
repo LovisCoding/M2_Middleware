@@ -1,0 +1,28 @@
+meta {
+  name: PUT subscriptions id
+  type: http
+  seq: 7
+}
+
+put {
+  url: {{notifier_go}}/subscriptions/{{notifier_subscription_id}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "channel": "mail",
+    "enabled": true,
+    "include_degraded": false,
+    "label": "Test mail (updated)",
+    "target": "test@kkdansdesraviolis.com",
+    "tags": ["ai", "security"],
+    "categories": ["release"]
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

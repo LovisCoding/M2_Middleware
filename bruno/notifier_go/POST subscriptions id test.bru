@@ -1,0 +1,16 @@
+meta {
+  name: POST subscriptions id test
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{notifier_go}}/subscriptions/{{notifier_subscription_id}}/test
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
