@@ -49,10 +49,11 @@ func startServer(port string) *http.Server {
 		r.Get("/", subscriptions.GetSubscriptions)  // GET /subscriptions?channel=...&enabled=...
 		r.Post("/", subscriptions.PostSubscription) // POST /subscriptions
 		r.Route("/{id}", func(r chi.Router) {       // route /subscriptions/{id}
-			r.Use(subscriptions.Context)                    // parses {id} into the request context
-			r.Get("/", subscriptions.GetSubscription)       // GET /subscriptions/{id}
-			r.Put("/", subscriptions.PutSubscription)       // PUT /subscriptions/{id}
-			r.Delete("/", subscriptions.DeleteSubscription) // DELETE /subscriptions/{id}
+			r.Use(subscriptions.Context)                        // parses {id} into the request context
+			r.Get("/", subscriptions.GetSubscription)           // GET /subscriptions/{id}
+			r.Put("/", subscriptions.PutSubscription)           // PUT /subscriptions/{id}
+			r.Delete("/", subscriptions.DeleteSubscription)     // DELETE /subscriptions/{id}
+			r.Post("/test", subscriptions.PostSubscriptionTest) // POST /subscriptions/{id}/test
 		})
 	})
 

@@ -16,4 +16,5 @@ var (
 	ErrConflict            = errors.New("conflict")
 	ErrUnprocessableEntity = errors.New("unprocessable entity")
 	ErrServiceUnavailable  = errors.New("service unavailable")
+	ErrBadGateway          = errors.New("bad gateway")
 )

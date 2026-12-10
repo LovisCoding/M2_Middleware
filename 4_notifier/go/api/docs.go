@@ -297,6 +297,60 @@ const docTemplate = `{
                     }
                 }
             }
+        },
+        "/subscriptions/{id}/test": {
+            "post": {
+                "description": "Checks the configuration of a subscription (webhook, address, chat id) without waiting for a real article.\nNothing is recorded: last_sent_at and last_error are not changed.",
+                "tags": [
+                    "subscriptions"
+                ],
+                "summary": "Send a fake article to a subscription, now.",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Subscription UUID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Sent"
+                    },
+                    "404": {
+                        "description": "No subscription with this id",
+                        "schema": {
+                            "$ref": "#/definitions/models.Problem"
+                        }
+                    },
+                    "422": {
+                        "description": "The id is not a UUID",
+                        "schema": {
+                            "$ref": "#/definitions/models.Problem"
+                        }
+                    },
+                    "500": {
+                        "description": "Something went wrong",
+                        "schema": {
+                            "$ref": "#/definitions/models.Problem"
+                        }
+                    },
+                    "502": {
+                        "description": "The channel refused the message (e.g. deleted webhook)",
+                        "schema": {
+                            "$ref": "#/definitions/models.Problem"
+                        }
+                    },
+                    "503": {
+                        "description": "The channel is unavailable or overloaded, or not configured",
+                        "schema": {
+                            "$ref": "#/definitions/models.Problem"
+                        }
+                    }
+                }
+            }
         }
     },
     "definitions": {

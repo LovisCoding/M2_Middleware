@@ -41,6 +41,8 @@ func statusForError(err error) int {
 		return http.StatusConflict
 	case errors.Is(err, models.ErrUnprocessableEntity):
 		return http.StatusUnprocessableEntity
+	case errors.Is(err, models.ErrBadGateway):
+		return http.StatusBadGateway
 	case errors.Is(err, models.ErrServiceUnavailable):
 		return http.StatusServiceUnavailable
 	default:
