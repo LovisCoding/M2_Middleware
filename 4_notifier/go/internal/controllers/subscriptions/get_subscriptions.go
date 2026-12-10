@@ -7,6 +7,7 @@ import (
 	"middleware/notifier/internal/services/subscriptions"
 	"net/http"
 	"strconv"
+	"strings"
 )
 
 // GetSubscriptions
@@ -25,7 +26,7 @@ func GetSubscriptions(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 
 	if query.Has("channel") {
-		channel := query.Get("channel")
+		channel := strings.ToLower(strings.TrimSpace(query.Get("channel"))) // stored lowercased
 		filter.Channel = &channel
 	}
 	if query.Has("enabled") {
