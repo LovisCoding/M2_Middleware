@@ -12,7 +12,8 @@ var DB *sql.DB
 func OpenDB(databasePath string) error {
 	var err error
 	// _busy_timeout: if another program (e.g. a SQLite GUI) holds the file, wait up to 5s instead of failing immediately.
-	DB, err = sql.Open("sqlite3", "file:"+databasePath+"?_busy_timeout=5000")
+	// _foreign_keys: SQLite ignores foreign keys unless asked, we need it for ON DELETE CASCADE on deliveries.
+	DB, err = sql.Open("sqlite3", "file:"+databasePath+"?_busy_timeout=5000&_foreign_keys=on")
 	if err != nil {
 		return err
 	}

@@ -1,6 +1,57 @@
 package models
 
+import (
+	"time"
+
+	"github.com/google/uuid"
+)
+
 // Health is the body of GET /health
 type Health struct {
 	Status string `json:"status" example:"ok"`
+}
+
+// Subscription
+// Who wants which articles (tags, categories), and where to send them (channel + target).
+// LastSentAt and LastError are read-only: only the notifier fills them.
+type Subscription struct {
+	Id              *uuid.UUID `json:"id" example:"5c40b0b5-5dce-45cd-815f-a2d36252ec83"`
+	Label           string     `json:"label" example:"Veille IA - équipe 3"`
+	Channel         string     `json:"channel" example:"discord"`
+	Target          string     `json:"target" example:"https://discord.com/api/webhooks/..."`
+	Tags            []string   `json:"tags" example:"ai,security"`
+	Categories      []string   `json:"categories" example:""`
+	IncludeDegraded bool       `json:"include_degraded" example:"true"`
+	Enabled         bool       `json:"enabled" example:"true"`
+	CreatedAt       time.Time  `json:"created_at" format:"date-time" example:"2026-09-17T10:00:00Z"`
+	LastSentAt      *time.Time `json:"last_sent_at" format:"date-time" example:"2026-09-17T10:05:00Z"`
+	LastError       *string    `json:"last_error" example:"discord answered 404: Unknown Webhook"`
+}
+
+// SubscriptionInput
+// What a client can write, in POST and PUT. The read-only fields are not here, so a client cannot set them.
+// Enabled is a pointer to tell "not given" (defaults to true) from "false".
+type SubscriptionInput struct {
+	Label           string   `json:"label" example:"Veille IA - équipe 3"`
+	Channel         string   `json:"channel" example:"discord"`
+	Target          string   `json:"target" example:"https://discord.com/api/webhooks/..."`
+	Tags            []string `json:"tags" example:"ai,security"`
+	Categories      []string `json:"categories" example:""`
+	IncludeDegraded bool     `json:"include_degraded" example:"true"`
+	Enabled         *bool    `json:"enabled" example:"true"`
+}
+
+// SubscriptionFilter
+// Optional filters of GET /subscriptions. A nil field means "no filter".
+type SubscriptionFilter struct {
+	Channel *string
+	Enabled *bool
+}
+
+// Delivery
+// An article already sent to a subscription. Internal: never exposed by the API.
+type Delivery struct {
+	SubscriptionId uuid.UUID
+	ArticleId      uuid.UUID
+	SentAt         time.Time
 }

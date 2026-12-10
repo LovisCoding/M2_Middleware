@@ -75,12 +75,8 @@ func init() {
 		logrus.Fatalf("error while opening database : %s", err.Error())
 	}
 
-	// Tables are added in the next step (subscriptions, deliveries)
-	schemes := []string{}
-
-	for _, scheme := range schemes {
-		if _, err := helpers.DB.Exec(scheme); err != nil {
-			logrus.Fatalln("Could not generate table ! Error was : " + err.Error())
-		}
+	err = helpers.CreateTables()
+	if err != nil {
+		logrus.Fatalf("could not create tables : %s", err.Error())
 	}
 }
