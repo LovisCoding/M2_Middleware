@@ -21,6 +21,82 @@ definitions:
         description: always "about:blank" in this TP
         type: string
     type: object
+  models.Subscription:
+    properties:
+      categories:
+        example:
+        - ""
+        items:
+          type: string
+        type: array
+      channel:
+        example: discord
+        type: string
+      created_at:
+        example: "2026-09-17T10:00:00Z"
+        format: date-time
+        type: string
+      enabled:
+        example: true
+        type: boolean
+      id:
+        example: 5c40b0b5-5dce-45cd-815f-a2d36252ec83
+        type: string
+      include_degraded:
+        example: true
+        type: boolean
+      label:
+        example: Veille IA - équipe 3
+        type: string
+      last_error:
+        example: 'discord answered 404: Unknown Webhook'
+        type: string
+      last_sent_at:
+        example: "2026-09-17T10:05:00Z"
+        format: date-time
+        type: string
+      tags:
+        example:
+        - ai
+        - security
+        items:
+          type: string
+        type: array
+      target:
+        example: https://discord.com/api/webhooks/...
+        type: string
+    type: object
+  models.SubscriptionInput:
+    properties:
+      categories:
+        example:
+        - ""
+        items:
+          type: string
+        type: array
+      channel:
+        example: discord
+        type: string
+      enabled:
+        example: true
+        type: boolean
+      include_degraded:
+        example: true
+        type: boolean
+      label:
+        example: Veille IA - équipe 3
+        type: string
+      tags:
+        example:
+        - ai
+        - security
+        items:
+          type: string
+        type: array
+      target:
+        example: https://discord.com/api/webhooks/...
+        type: string
+    type: object
 info:
   contact: {}
   description: |-
@@ -48,6 +124,181 @@ paths:
       summary: Is the notifier working?
       tags:
       - health
+  /subscriptions:
+    get:
+      description: Filters are optional and combinable.
+      parameters:
+      - description: Only this channel
+        example: discord
+        in: query
+        name: channel
+        type: string
+      - description: Only the enabled (true) or disabled (false) subscriptions
+        in: query
+        name: enabled
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/models.Subscription'
+            type: array
+        "422":
+          description: A filter is invalid
+          schema:
+            $ref: '#/definitions/models.Problem'
+        "500":
+          description: Something went wrong
+          schema:
+            $ref: '#/definitions/models.Problem'
+      summary: List the subscriptions.
+      tags:
+      - subscriptions
+    post:
+      consumes:
+      - application/json
+      description: |-
+        The id, created_at, last_sent_at and last_error are set by the server.
+        An empty tags or categories filter means "everything". enabled defaults to true.
+      parameters:
+      - description: The subscription
+        in: body
+        name: subscription
+        required: true
+        schema:
+          $ref: '#/definitions/models.SubscriptionInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          headers:
+            Location:
+              description: /subscriptions/{id}
+              type: string
+          schema:
+            $ref: '#/definitions/models.Subscription'
+        "400":
+          description: Body is not valid JSON
+          schema:
+            $ref: '#/definitions/models.Problem'
+        "422":
+          description: A field is invalid (unknown channel, target not fitting the
+            channel...)
+          schema:
+            $ref: '#/definitions/models.Problem'
+        "500":
+          description: Something went wrong
+          schema:
+            $ref: '#/definitions/models.Problem'
+      summary: Create a subscription.
+      tags:
+      - subscriptions
+  /subscriptions/{id}:
+    delete:
+      description: Its delivery history is deleted with it.
+      parameters:
+      - description: Subscription UUID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: No subscription with this id
+          schema:
+            $ref: '#/definitions/models.Problem'
+        "422":
+          description: The id is not a UUID
+          schema:
+            $ref: '#/definitions/models.Problem'
+        "500":
+          description: Something went wrong
+          schema:
+            $ref: '#/definitions/models.Problem'
+      summary: Delete a subscription.
+      tags:
+      - subscriptions
+    get:
+      parameters:
+      - description: Subscription UUID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.Subscription'
+        "404":
+          description: No subscription with this id
+          schema:
+            $ref: '#/definitions/models.Problem'
+        "422":
+          description: The id is not a UUID
+          schema:
+            $ref: '#/definitions/models.Problem'
+        "500":
+          description: Something went wrong
+          schema:
+            $ref: '#/definitions/models.Problem'
+      summary: Get a subscription.
+      tags:
+      - subscriptions
+    put:
+      consumes:
+      - application/json
+      description: Every writable field is replaced. id, created_at, last_sent_at
+        and last_error are kept.
+      parameters:
+      - description: Subscription UUID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: The subscription
+        in: body
+        name: subscription
+        required: true
+        schema:
+          $ref: '#/definitions/models.SubscriptionInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.Subscription'
+        "400":
+          description: Body is not valid JSON
+          schema:
+            $ref: '#/definitions/models.Problem'
+        "404":
+          description: No subscription with this id
+          schema:
+            $ref: '#/definitions/models.Problem'
+        "422":
+          description: The id is not a UUID, or a field is invalid
+          schema:
+            $ref: '#/definitions/models.Problem'
+        "500":
+          description: Something went wrong
+          schema:
+            $ref: '#/definitions/models.Problem'
+      summary: Replace a subscription.
+      tags:
+      - subscriptions
 schemes:
 - http
 swagger: "2.0"

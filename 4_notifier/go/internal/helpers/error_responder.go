@@ -3,6 +3,7 @@ package helpers
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"middleware/notifier/internal/models"
 	"net/http"
 
@@ -59,4 +60,14 @@ func writeProblem(w http.ResponseWriter, status int, detail string) {
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(status)
 	_, _ = w.Write(body)
+}
+
+// NotFound answers the paths that do not exist, in the same RFC 9457 format as the other errors
+func NotFound(w http.ResponseWriter, r *http.Request) {
+	writeProblem(w, http.StatusNotFound, fmt.Sprintf("no route for %s", r.URL.Path))
+}
+
+// MethodNotAllowed answers a known path called with a wrong method
+func MethodNotAllowed(w http.ResponseWriter, r *http.Request) {
+	writeProblem(w, http.StatusMethodNotAllowed, fmt.Sprintf("method %s not allowed on %s", r.Method, r.URL.Path))
 }

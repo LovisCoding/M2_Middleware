@@ -4,8 +4,9 @@ import (
 	"context"
 	"errors"
 	"middleware/notifier/internal/controllers/health"
+	"middleware/notifier/internal/controllers/subscriptions"
 	"middleware/notifier/internal/helpers"
-	_ "middleware/notifier/internal/models"
+	"middleware/notifier/internal/repositories/channels"
 	"net/http"
 	"os"
 	"os/signal"
@@ -25,6 +26,7 @@ func main() {
 	ctx, stopListeningForSignals := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stopListeningForSignals()
 
+	registerChannels()
 	server := startServer(port)
 
 	<-ctx.Done()
@@ -38,7 +40,21 @@ func main() {
 func startServer(port string) *http.Server {
 	r := chi.NewRouter()
 
+	r.NotFound(helpers.NotFound)
+	r.MethodNotAllowed(helpers.MethodNotAllowed)
+
 	r.Get("/health", health.GetHealth) // GET /health
+
+	r.Route("/subscriptions", func(r chi.Router) { // route /subscriptions
+		r.Get("/", subscriptions.GetSubscriptions)  // GET /subscriptions?channel=...&enabled=...
+		r.Post("/", subscriptions.PostSubscription) // POST /subscriptions
+		r.Route("/{id}", func(r chi.Router) {       // route /subscriptions/{id}
+			r.Use(subscriptions.Context)                    // parses {id} into the request context
+			r.Get("/", subscriptions.GetSubscription)       // GET /subscriptions/{id}
+			r.Put("/", subscriptions.PutSubscription)       // PUT /subscriptions/{id}
+			r.Delete("/", subscriptions.DeleteSubscription) // DELETE /subscriptions/{id}
+		})
+	})
 
 	server := &http.Server{Addr: ":" + port, Handler: r}
 
@@ -52,6 +68,31 @@ func startServer(port string) *http.Server {
 
 	logrus.Infof("Web server started. Now listening on *:%s", port)
 	return server
+}
+
+// registerChannels
+// Makes the channels available, with their configuration from the environment.
+// A channel that is not configured is not registered: a subscription asking for it is refused.
+func registerChannels() {
+	httpClient := &http.Client{Timeout: 10 * time.Second}
+
+	channels.Register(channels.NewDiscord(httpClient))
+	channels.Register(channels.NewMail(
+		helpers.GetEnv("SMTP_HOST", "localhost"),
+		helpers.GetEnv("SMTP_PORT", "1025"),
+		helpers.GetEnv("NOTIFIER_MAIL_FROM", "veille@example.org"),
+	))
+
+	telegramToken, err := helpers.GetSecret("TELEGRAM_BOT_TOKEN")
+	if err != nil {
+		logrus.Warnf("telegram disabled : cannot read its token : %s", err.Error())
+	} else if telegramToken == "" {
+		logrus.Warn("telegram disabled : TELEGRAM_BOT_TOKEN (or TELEGRAM_BOT_TOKEN_FILE) is not set")
+	} else {
+		channels.Register(channels.NewTelegram(httpClient, telegramToken))
+	}
+
+	logrus.Infof("channels available : %v", channels.Names())
 }
 
 // stopServer
