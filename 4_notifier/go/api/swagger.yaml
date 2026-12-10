@@ -1,0 +1,53 @@
+basePath: /
+definitions:
+  models.Health:
+    properties:
+      status:
+        example: ok
+        type: string
+    type: object
+  models.Problem:
+    properties:
+      detail:
+        description: what went wrong
+        type: string
+      status:
+        description: same number as the HTTP status code
+        type: integer
+      title:
+        description: standard phrase of the status, e.g. "Not Found"
+        type: string
+      type:
+        description: always "about:blank" in this TP
+        type: string
+    type: object
+info:
+  contact: {}
+  description: |-
+    Notifier of the technology-watch pipeline: manages subscriptions and sends the
+    enriched articles (NATS subject ARTICLES.enriched) to the matching channels.
+    Errors follow RFC 9457 (application/problem+json).
+  title: middleware/notifier
+  version: 1.0.0
+paths:
+  /health:
+    get:
+      description: 200 when the notifier can work, 503 when one of its dependencies
+        is unreachable.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.Health'
+        "503":
+          description: A dependency is unreachable
+          schema:
+            $ref: '#/definitions/models.Problem'
+      summary: Is the notifier working?
+      tags:
+      - health
+schemes:
+- http
+swagger: "2.0"
